@@ -3,6 +3,7 @@ package neuroflow.executor;
 import neuroflow.loader.CycleDetectedException;
 import neuroflow.model.ComputationalGraph;
 import neuroflow.model.Node;
+import neuroflow.monitor.PerformanceMonitor;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -37,11 +38,23 @@ public final class GraphExecutor {
     /** 每次执行都重新建立入度和输出，前一次返回的 Future 不会被复用。 */
     public Map<String, Future<double[]>> execute(ComputationalGraph graph)
             throws InterruptedException, ExecutionException {
-        return new Execution(graph).run();
+        return new Execution(graph, null).run();
+    }
+
+    /** 带监控执行。无论正常结束、任务失败还是调用方中断，都回收本轮采样线程。 */
+    public Map<String, Future<double[]>> execute(ComputationalGraph graph, PerformanceMonitor monitor)
+            throws InterruptedException, ExecutionException {
+        monitor.start(graph, THREAD_COUNT);
+        try {
+            return new Execution(graph, monitor).run();
+        } finally {
+            monitor.stop();
+        }
     }
 
     private final class Execution {
         private final ComputationalGraph graph;
+        private final PerformanceMonitor monitor;
         private final ConcurrentHashMap<String, Integer> inDegree = new ConcurrentHashMap<>();
         // 只在提交首个任务前写入映射。工作线程只读取映射，完成各自的 Future。
         private final Map<String, CompletableFuture<double[]>> outputs = new LinkedHashMap<>();
@@ -51,8 +64,9 @@ public final class GraphExecutor {
         // 尚未结束的提交和回调。初始的 1 代表主线程还在提交源节点。
         private final AtomicInteger pending = new AtomicInteger(1);
 
-        Execution(ComputationalGraph graph) {
+        Execution(ComputationalGraph graph, PerformanceMonitor monitor) {
             this.graph = graph;
+            this.monitor = monitor;
             for (Node node : graph.getNodes()) {
                 inDegree.put(node.getId(), node.getInitialInDegree());
                 CompletableFuture<double[]> output = new CompletableFuture<>();
@@ -105,21 +119,23 @@ public final class GraphExecutor {
                 Future<double[]>[] inputs = node.getDependencies().stream()
                         .map(parent -> outputs.get(parent.getId())).toArray(Future[]::new);
                 NodeTask task = NodeTaskFactory.create(node, inputs);
-                pool.submit(() -> runTask(task, output));
+                pool.submit(() -> runTask(node, task, output));
             } catch (RuntimeException | Error error) {
                 // 工厂校验失败或线程池拒绝提交时，也必须触发同一个完成回调。
                 output.completeExceptionally(error);
             }
         }
 
-        private void runTask(NodeTask task, CompletableFuture<double[]> output) {
+        private void runTask(Node node, NodeTask task, CompletableFuture<double[]> output) {
             // 任务在队列中等待时，其他分支可能已经失败，或调用方已被中断。
             if (failure.get() != null || output.isCancelled()) {
                 output.cancel(false);
                 return;
             }
             try {
-                output.complete(task.call());
+                // complete 会触发下游调度，先结束当前节点的计时，避免把回调也算成计算。
+                double[] result = monitor == null ? task.call() : monitor.measure(node.getId(), task);
+                output.complete(result);
             } catch (Throwable error) {
                 output.completeExceptionally(error);
             }

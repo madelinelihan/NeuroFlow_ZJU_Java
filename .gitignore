@@ -4,6 +4,7 @@
 /target/
 *.class
 /NeuroFlow.jar
+/report.json
 
 # Local editor settings and logs
 /.idea/

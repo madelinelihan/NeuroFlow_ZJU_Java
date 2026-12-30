@@ -180,3 +180,37 @@ java -cp "out;gson-2.13.2.jar" tests/GraphExecutorTest.java
 3. `pending` 统计尚未结束的工作，初始值 1 代表首批任务的提交过程。每个回调先登记新任务，再减去自己。计数归零时，`CountDownLatch` 唤醒主线程。执行器检查所有节点的结果后才返回。
 
 [调度测试](tests/GraphExecutorTest.java) 检查四张图的依赖顺序和提交次数，并覆盖独立分支、重复执行、调用方中断、非法任务、环和线程池拒绝提交。
+
+### 第四阶段 · 性能监控
+
+```powershell
+# 默认运行 graph_high_parallel.json，观察 active=4
+.\run-monitor-demo.bat
+
+# 指定其他图，每次成功执行都会更新项目根目录的 report.json
+.\run-monitor-demo.bat graph_complex.json
+Get-Content .\report.json -Raw
+
+# 运行过监控演示后，验证报告字段、并发数、计时和数组字节数
+java -cp "out;gson-2.13.2.jar" tests/PerformanceMonitorTest.java
+```
+
+[监控演示](src/neuroflow/demo/PerformanceMonitorDemo.java) 为每次执行创建一个 [PerformanceMonitor](src/neuroflow/monitor/PerformanceMonitor.java)。工作线程在 `NodeTask.call()` 前后更新计数。独立监控线程以 10 ms 为目标间隔，按实际采样时刻打印日志并记录曲线。系统调度和控制台输出可能使间隔略有变化。最后一个节点完成时立即唤醒监控线程，记录 `active=0` 和最终完成数。
+
+| 指标 | 统计方法 |
+| --- | --- |
+| 总执行时间 | 从监控启动到执行器完成，包含调度时间，排除 JSON 读写和等待采样线程退出的时间。 |
+| 最大并发数 | 每次工作线程进入计算时更新最大值，短于采样周期的任务也会计入。 |
+| 平均线程利用率 | 所有节点的 `call()` 耗时之和除以（总耗时 × 4）。使用纳秒计算，表示工作线程占用率。 |
+| 模拟内存峰值 | 本阶段所有输出都保存在 `Future` 中。每个返回数组按 `length × Double.BYTES` 累计，最后除以 1,048,576 向下取整。控制台摘要另列精确字节数。 |
+
+[报告](src/neuroflow/report/PerformanceReport.java) 沿用 [样例](results/sample_report.json) 的字段。节点按开始时间排列，`output_size` 为数组元素个数，曲线的 `timestamp_ms` 为相对本轮起点的毫秒数。简单图的 4 个输出共 524,288 字节，所以 `peak_memory_mb` 为 0。高并行图的 5 个输出共 2,621,440 字节，记录为 2 MB。
+
+本阶段在 `results/` 中保留了四份优化前的实测报告。下表展示各图单次运行的结果，耗时和利用率会随运行环境变化。
+
+| 图与报告 | 总耗时 | 最大并发数 | 平均线程利用率 | 输出数组总量 |
+| --- | ---: | ---: | ---: | ---: |
+| [简单分支](results/simple_parallel_1798607853650.json) | 228 ms | 2 | 27.11% | 0.5 MiB |
+| [串行链](results/linear_chain_1798607854661.json) | 493 ms | 1 | 22.43% | 10 MiB |
+| [多层依赖](results/complex_dag_1798607856036.json) | 338 ms | 3 | 33.45% | 3.5 MiB |
+| [高并行](results/high_parallel_1798607857072.json) | 255 ms | 4 | 67.01% | 2.5 MiB |

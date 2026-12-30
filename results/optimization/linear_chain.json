@@ -1,0 +1,128 @@
+{
+  "graph_id": "linear_chain",
+  "fifo": {
+    "mean_time_ms": 423.5,
+    "mean_peak_live_bytes": 4194304.0,
+    "runs": [
+      {
+        "total_time_ms": 423,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.85%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "total_time_ms": 429,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.85%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "total_time_ms": 428,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.82%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "total_time_ms": 414,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.86%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      }
+    ]
+  },
+  "release_first": {
+    "mean_time_ms": 421.5,
+    "mean_peak_live_bytes": 4194304.0,
+    "runs": [
+      {
+        "total_time_ms": 427,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.82%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "total_time_ms": 420,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.79%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "total_time_ms": 424,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.83%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "total_time_ms": 415,
+        "max_concurrency": 1,
+        "avg_thread_utilization": "24.81%",
+        "output_bytes": 10485760,
+        "peak_live_bytes": 4194304,
+        "completion_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      }
+    ]
+  },
+  "live_peak_reduction_percent": 0.0
+}

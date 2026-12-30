@@ -5,6 +5,7 @@
 *.class
 /NeuroFlow.jar
 /report.json
+/comparison.json
 
 # Local editor settings and logs
 /.idea/

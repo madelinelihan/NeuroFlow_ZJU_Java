@@ -1,0 +1,144 @@
+{
+  "graph_id": "complex_dag",
+  "fifo": {
+    "mean_time_ms": 258.0,
+    "mean_peak_live_bytes": 2097152.0,
+    "runs": [
+      {
+        "total_time_ms": 256,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "38.13%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "total_time_ms": 260,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "39.26%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "F",
+          "E",
+          "G"
+        ]
+      },
+      {
+        "total_time_ms": 258,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "39.26%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "D",
+          "B",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "total_time_ms": 258,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "39.02%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "F",
+          "E",
+          "G"
+        ]
+      }
+    ]
+  },
+  "release_first": {
+    "mean_time_ms": 260.25,
+    "mean_peak_live_bytes": 2097152.0,
+    "runs": [
+      {
+        "total_time_ms": 263,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "39.06%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "total_time_ms": 262,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "39.27%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "F",
+          "E",
+          "G"
+        ]
+      },
+      {
+        "total_time_ms": 262,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "38.91%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "D",
+          "B",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "total_time_ms": 254,
+        "max_concurrency": 3,
+        "avg_thread_utilization": "38.87%",
+        "output_bytes": 3670016,
+        "peak_live_bytes": 2097152,
+        "completion_order": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "F",
+          "E",
+          "G"
+        ]
+      }
+    ]
+  },
+  "live_peak_reduction_percent": 0.0
+}

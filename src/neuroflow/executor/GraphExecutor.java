@@ -4,6 +4,8 @@ import neuroflow.loader.CycleDetectedException;
 import neuroflow.model.ComputationalGraph;
 import neuroflow.model.Node;
 import neuroflow.monitor.PerformanceMonitor;
+import neuroflow.optimization.OptimizationEngine;
+import neuroflow.optimization.OptimizationEngine.Strategy;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -23,15 +25,25 @@ import java.util.function.Consumer;
 public final class GraphExecutor {
     public static final int THREAD_COUNT = 4;
     private final ExecutorService pool;
+    private final Strategy strategy;
     private final Consumer<Node> onNodeCompleted;
 
     public GraphExecutor(ExecutorService pool) {
-        this(pool, node -> {});
+        this(pool, Strategy.FIFO);
+    }
+
+    public GraphExecutor(ExecutorService pool, Strategy strategy) {
+        this(pool, strategy, node -> {});
     }
 
     /** 可选的完成通知供演示记录执行顺序。它由工作线程并发调用，应快速返回。 */
     public GraphExecutor(ExecutorService pool, Consumer<Node> onNodeCompleted) {
+        this(pool, Strategy.FIFO, onNodeCompleted);
+    }
+
+    public GraphExecutor(ExecutorService pool, Strategy strategy, Consumer<Node> onNodeCompleted) {
         this.pool = Objects.requireNonNull(pool, "Missing executor service");
+        this.strategy = Objects.requireNonNull(strategy, "Missing scheduling strategy");
         this.onNodeCompleted = Objects.requireNonNull(onNodeCompleted, "Missing completion listener");
     }
 
@@ -55,6 +67,7 @@ public final class GraphExecutor {
     private final class Execution {
         private final ComputationalGraph graph;
         private final PerformanceMonitor monitor;
+        private final OptimizationEngine scheduler = new OptimizationEngine(pool, THREAD_COUNT, strategy);
         private final ConcurrentHashMap<String, Integer> inDegree = new ConcurrentHashMap<>();
         // 只在提交首个任务前写入映射。工作线程只读取映射，完成各自的 Future。
         private final Map<String, CompletableFuture<double[]>> outputs = new LinkedHashMap<>();
@@ -119,7 +132,7 @@ public final class GraphExecutor {
                 Future<double[]>[] inputs = node.getDependencies().stream()
                         .map(parent -> outputs.get(parent.getId())).toArray(Future[]::new);
                 NodeTask task = NodeTaskFactory.create(node, inputs);
-                pool.submit(() -> runTask(node, task, output));
+                scheduler.submit(node, () -> runTask(node, task, output), output::completeExceptionally);
             } catch (RuntimeException | Error error) {
                 // 工厂校验失败或线程池拒绝提交时，也必须触发同一个完成回调。
                 output.completeExceptionally(error);

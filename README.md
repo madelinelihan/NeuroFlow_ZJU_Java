@@ -214,3 +214,39 @@ java -cp "out;gson-2.13.2.jar" tests/PerformanceMonitorTest.java
 | [串行链](results/linear_chain_1798607854661.json) | 493 ms | 1 | 22.43% | 10 MiB |
 | [多层依赖](results/complex_dag_1798607856036.json) | 338 ms | 3 | 33.45% | 3.5 MiB |
 | [高并行](results/high_parallel_1798607857072.json) | 255 ms | 4 | 67.01% | 2.5 MiB |
+
+### 第五阶段 · 拓扑排序优化
+
+```powershell
+# 默认使用额外的内存压力测试图，也可以指定任一官方图
+.\run-optimization-demo.bat
+.\run-optimization-demo.bat graph_complex.json
+
+# 每次成功运行会更新 comparison.json。运行过演示后可单独执行测试
+Get-Content .\comparison.json -Raw
+java -cp "out;gson-2.13.2.jar" tests/OptimizationEngineTest.java
+```
+
+[OptimizationEngine](src/neuroflow/optimization/OptimizationEngine.java) 实现第 4.5 节的第一种策略。两种模式都由执行器在入度归零时提交节点，使用同一个固定四线程池。原有的 `new GraphExecutor(pool)` 默认使用 `FIFO`。使用 `new GraphExecutor(pool, Strategy.RELEASE_FIRST)` 可开启优化。
+
+- **FIFO**　线程池按提交顺序处理等待任务。
+- **RELEASE_FIRST**　按上游输出大小估算每个就绪节点的优先级。对每个上游，用其输出字节数除以直接消费者数，再把各项相加。分值高的先执行，同分按入队序号排序。若两个节点共用 2 MiB 输入，它们各得到 1 MiB 的优先级权重。
+- **任务派发**　`Semaphore.tryAcquire()` 将已派发任务限制在 4 个。其余就绪任务留在 `PriorityBlockingQueue` 中，新就绪的高优先级任务可以排到前面。正在运行的任务不会被抢占。
+
+#### 如何读对比报告
+
+- `output_bytes` 统计所有输出数组的字节数，与第四阶段口径一致。实验要求保留所有节点的 `Future` 供查询，改变调度顺序不会减少这项数值。
+- `peak_live_bytes` 是**模拟活跃张量峰值**。[TensorLiveness](src/neuroflow/optimization/TensorLiveness.java) 按 `completion_order` 回放每次计算，先加入当前节点的输出并记录峰值，再扣除最后一个消费者已完成的输入。最终输出保留到图执行结束。共享输入只扣一次，优先级权重不参与统计。
+- `live_peak_reduction_percent` 按两组平均活跃峰值计算。这个指标反映中间结果的生存期，不能用来推断 JVM 实际堆内存下降了多少。
+
+[对比演示](src/neuroflow/demo/OptimizationDemo.java) 对每种策略各预热一次，再执行 4 组配对测试，交替先后顺序。两组都开启监控，控制台只显示每组摘要。下表为本次实验的均值，单位 MiB 按 1,048,576 字节换算。
+
+| 测试图与实测报告 | FIFO 耗时 | 优化耗时 | FIFO 活跃峰值 | 优化活跃峰值 | 峰值降幅 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [简单分支](results/optimization/simple_parallel.json) | 189.50 ms | 190.00 ms | 0.375 MiB | 0.375 MiB | 0% |
+| [串行链](results/optimization/linear_chain.json) | 423.50 ms | 421.50 ms | 4 MiB | 4 MiB | 0% |
+| [多层依赖](results/optimization/complex_dag.json) | 258.00 ms | 260.25 ms | 2 MiB | 2 MiB | 0% |
+| [高并行](results/optimization/high_parallel.json) | 197.50 ms | 197.25 ms | 2.5 MiB | 2.5 MiB | 0% |
+| [额外内存压力图](results/optimization/memory_pressure.json) | 153.00 ms | 154.50 ms | 24.000 MiB | 8.004 MiB | 66.65% |
+
+四张官方图最多有 4 个并行节点，就绪队列中可重排的任务很少。[额外测试图](graph_memory.json) 包含 12 条独立的 `P → C` 分支和一个汇合节点 `Z`。每个 P 产生 2 MiB 输出，C 只产生 512 字节。优先执行 C 能缩短大数组的逻辑生存期。本次两组都生成了 25,172,480 字节输出，优化组平均耗时增加 1.50 ms。

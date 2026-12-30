@@ -146,10 +146,20 @@ public final class PerformanceMonitor {
         return outputBytes.get();
     }
 
-    public PerformanceReport report() {
+    private void requireComplete() {
         if (!stopped || sampler.isAlive() || finishedNodes != totalNodes) {
             throw new IllegalStateException("Graph execution is incomplete");
         }
+    }
+
+    /** 保留工作线程登记输出的先后次序，同一毫秒内完成的节点也有确定的顺序。 */
+    public List<NodeExecution> completionOrder() {
+        requireComplete();
+        return List.copyOf(executions);
+    }
+
+    public PerformanceReport report() {
+        requireComplete();
         double utilization = elapsedNanos == 0 ? 0 : 100.0 * busyNanos.get() / elapsedNanos / poolSize;
         Metrics metrics = new Metrics(peakMemoryMB, maxConcurrency.get(),
                 String.format(Locale.ROOT, "%.2f%%", utilization), List.copyOf(curve));

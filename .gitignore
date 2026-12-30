@@ -1,0 +1,13 @@
+# Java build output
+/out/
+/build/
+/target/
+*.class
+/NeuroFlow.jar
+
+# Local editor settings and logs
+/.idea/
+/.vscode/
+*.iml
+*.log
+hs_err_pid*

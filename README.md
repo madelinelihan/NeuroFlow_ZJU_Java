@@ -142,7 +142,9 @@ ZIP 内可自由添加其他辅助文件，但必须包含上述内容。
 
 ## 本地运行与测试
 
-在项目根目录打开 PowerShell，使用 JDK 17 或更高版本。两个脚本都会先编译再运行，使用仓库内的 Gson 2.13.2。
+在项目根目录打开 PowerShell，使用 JDK 17 或更高版本。各阶段的脚本都会先编译再运行，使用仓库内的 Gson 2.13.2。
+
+### 第一、二阶段 · 读图和节点任务
 
 ```powershell
 # 第一阶段：查看节点依赖与初始入度
@@ -155,4 +157,26 @@ ZIP 内可自由添加其他辅助文件，但必须包含上述内容。
 java -cp "out;gson-2.13.2.jar" tests/NodeTaskTest.java
 ```
 
-[第二阶段演示](src/neuroflow/demo/NodeTaskDemo.java) 手动安排提交顺序。B 和 C 共享 A 的 `Future`，D 通过两个 `Future` 取得 B 和 C 的结果。四个节点的输出都应为 `double[16384]`。第 4.3 节的动态调度由后续阶段实现。
+[第二阶段演示](src/neuroflow/demo/NodeTaskDemo.java) 手动安排提交顺序。B 和 C 共享 A 的 `Future`，D 通过两个 `Future` 取得 B 和 C 的结果。四个节点的输出都应为 `double[16384]`。
+
+### 第三阶段 · 动态拓扑调度
+
+```powershell
+# 默认运行 graph_simple.json，也可以传入其他 DAG 文件
+.\run-executor-demo.bat
+.\run-executor-demo.bat graph_complex.json
+.\run-executor-demo.bat graph_high_parallel.json
+
+# 运行任一第三阶段演示后，执行调度测试
+java -cp "out;gson-2.13.2.jar" tests/GraphExecutorTest.java
+```
+
+[第三阶段演示](src/neuroflow/demo/GraphExecutorDemo.java) 创建固定 4 线程的线程池，把整张图交给 [GraphExecutor](src/neuroflow/executor/GraphExecutor.java)。工作线程记录节点完成时的时间和线程名，主线程在执行结束后打印记录。独立节点的完成顺序可以随运行变化。
+
+用 `graph_complex.json` 观察分支之间的依赖。A 完成后，B、C、D 都能运行。只要 D 完成，F 就可以提交。E 需要同时等到 B 和 C 完成。最后 G 等待 E 和 F。
+
+1. 每轮执行都新建入度表和节点的 `CompletableFuture<double[]>`。首批任务只按**初始入度**筛选。
+2. 节点成功完成后，回调通过 `inDegree.merge(id, -1, Integer::sum)` 原子地更新下游的**剩余入度**。只有得到 0 的线程提交该下游节点。
+3. `pending` 统计尚未结束的工作，初始值 1 代表首批任务的提交过程。每个回调先登记新任务，再减去自己。计数归零时，`CountDownLatch` 唤醒主线程。执行器检查所有节点的结果后才返回。
+
+[调度测试](tests/GraphExecutorTest.java) 检查四张图的依赖顺序和提交次数，并覆盖独立分支、重复执行、调用方中断、非法任务、环和线程池拒绝提交。

@@ -16,7 +16,7 @@ public final class Node {
     private final List<Node> dependencies = new ArrayList<>(); // 我需要等谁
     private final List<Node> successors = new ArrayList<>();   // 谁需要等我
 
-    // 提交前为 null。volatile 保证其他线程能看到新引用，结果由 Future.get() 获取。
+    // 执行器为每轮计算设置新的引用。volatile 保证可见性，结果由 Future.get() 获取。
     private volatile Future<double[]> output;
 
     public Node(String id, String taskType, int[] outputDims, int computeTimeMs) {

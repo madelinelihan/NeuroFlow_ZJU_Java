@@ -69,6 +69,12 @@ public final class PerformanceMonitorTest {
             busyMs += record.durationMs();
         }
         check(monitor.getPeakMemoryBytes() == bytes, "Array bytes");
+        check(metrics.outputBytes() == bytes, "Reported output bytes");
+        check(metrics.peakLiveBytes() > 0 && metrics.peakLiveBytes() <= bytes, "Live peak range");
+        if (file.equals("graph_linear.json")) {
+            check(bytes == 10L * 1024 * 1024 && metrics.peakLiveBytes() == 4L * 1024 * 1024,
+                    "Five retained arrays, two logically live");
+        }
         check(metrics.peakMemoryMb() == bytes / (1024 * 1024), "Whole MB");
         double utilization = Double.parseDouble(metrics.avgThreadUtilization().replace("%", ""));
         double estimate = 100.0 * busyMs / report.totalTimeMs() / 4;
@@ -109,7 +115,12 @@ public final class PerformanceMonitorTest {
                     "Execution fields");
             actual = actual.getAsJsonObject("performance_metrics");
             expected = expected.getAsJsonObject("performance_metrics");
-            check(actual.keySet().equals(expected.keySet()), "Metric fields");
+            // 除新增的两个精确字节数，原样保留官方样例的所有指标。
+            check(actual.remove("output_bytes").getAsLong() == report.performanceMetrics().outputBytes(),
+                    "Serialized output bytes");
+            check(actual.remove("peak_live_bytes").getAsLong() == report.performanceMetrics().peakLiveBytes(),
+                    "Serialized live peak");
+            check(actual.keySet().equals(expected.keySet()), "Original metric fields");
             check(firstKeys(actual, "parallelism_curve").equals(firstKeys(expected, "parallelism_curve")),
                     "Sample fields");
         } finally {
@@ -138,7 +149,9 @@ public final class PerformanceMonitorTest {
         PrintStream sink = new PrintStream(new ByteArrayOutputStream());
         PerformanceMonitor empty = new PerformanceMonitor(sink);
         executor.execute(new ComputationalGraph("empty"), empty);
-        check(empty.report().performanceMetrics().avgThreadUtilization().equals("0.00%"), "Empty graph");
+        PerformanceReport.Metrics metrics = empty.report().performanceMetrics();
+        check(metrics.avgThreadUtilization().equals("0.00%") && metrics.outputBytes() == 0
+                && metrics.peakLiveBytes() == 0, "Empty graph");
         ComputationalGraph bad = new ComputationalGraph("bad");
         bad.addNode(new Node("X", "unknown", new int[]{1, 1}, 0));
         PerformanceMonitor failed = new PerformanceMonitor(sink);

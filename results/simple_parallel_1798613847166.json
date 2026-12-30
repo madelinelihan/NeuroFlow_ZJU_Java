@@ -1,0 +1,153 @@
+{
+  "graph_id": "simple_parallel",
+  "total_time_ms": 207,
+  "execution_order": [
+    {
+      "node_id": "A",
+      "start_time_ms": 1798613846912,
+      "end_time_ms": 1798613847014,
+      "duration_ms": 102,
+      "output_size": 16384
+    },
+    {
+      "node_id": "B",
+      "start_time_ms": 1798613847017,
+      "end_time_ms": 1798613847071,
+      "duration_ms": 54,
+      "output_size": 16384
+    },
+    {
+      "node_id": "C",
+      "start_time_ms": 1798613847017,
+      "end_time_ms": 1798613847071,
+      "duration_ms": 54,
+      "output_size": 16384
+    },
+    {
+      "node_id": "D",
+      "start_time_ms": 1798613847072,
+      "end_time_ms": 1798613847102,
+      "duration_ms": 30,
+      "output_size": 16384
+    }
+  ],
+  "performance_metrics": {
+    "peak_memory_mb": 0,
+    "output_bytes": 524288,
+    "peak_live_bytes": 393216,
+    "max_concurrency": 2,
+    "avg_thread_utilization": "28.85%",
+    "parallelism_curve": [
+      {
+        "timestamp_ms": 0,
+        "active_threads": 0,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 10,
+        "active_threads": 0,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 20,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 30,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 41,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 51,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 60,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 70,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 80,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 90,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 100,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 111,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 120,
+        "active_threads": 0,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 131,
+        "active_threads": 2,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 140,
+        "active_threads": 2,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 150,
+        "active_threads": 2,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 160,
+        "active_threads": 2,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 170,
+        "active_threads": 2,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 181,
+        "active_threads": 1,
+        "finished_nodes": 3
+      },
+      {
+        "timestamp_ms": 190,
+        "active_threads": 1,
+        "finished_nodes": 3
+      },
+      {
+        "timestamp_ms": 201,
+        "active_threads": 1,
+        "finished_nodes": 3
+      },
+      {
+        "timestamp_ms": 206,
+        "active_threads": 0,
+        "finished_nodes": 4
+      }
+    ]
+  }
+}

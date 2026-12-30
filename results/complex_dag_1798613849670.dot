@@ -1,0 +1,23 @@
+digraph NeuroFlow {
+  graph [rankdir=LR, bgcolor="#F8FAFC", pad=0.35, nodesep=0.32, ranksep=0.7, labelloc=t, labeljust=l, fontname="Arial", fontsize=15, fontcolor="#18344F",
+         label="NeuroFlow   /   complex_dag     7/7 nodes     276 ms     max active 3\l# start order     +ms from first start     arrows show dependencies\l"];
+  node [shape=box, style="rounded,filled", margin="0.20,0.14", penwidth=1.4, fontname="Arial", fontsize=12, fontcolor="#142C45"];
+  edge [color="#64748B", penwidth=1.3, arrowsize=0.75];
+
+  "A" [label="#1   A\nmatrix_multiply\n+0 ms   |   took 85 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "B" [label="#2   B\nrelu\n+89 ms   |   took 51 ms", color="#0B887B", fillcolor="#D9F5EF"];
+  "C" [label="#3   C\nadd\n+89 ms   |   took 41 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "D" [label="#4   D\nrelu\n+90 ms   |   took 51 ms", color="#0B887B", fillcolor="#D9F5EF"];
+  "E" [label="#5   E\nadd\n+141 ms   |   took 53 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "F" [label="#6   F\nadd\n+141 ms   |   took 51 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "G" [label="#7   G\nsoftmax\n+195 ms   |   took 65 ms", color="#8252BA", fillcolor="#F0E6FF"];
+
+  "A" -> "B";
+  "A" -> "C";
+  "A" -> "D";
+  "B" -> "E";
+  "C" -> "E";
+  "D" -> "F";
+  "E" -> "G";
+  "F" -> "G";
+}

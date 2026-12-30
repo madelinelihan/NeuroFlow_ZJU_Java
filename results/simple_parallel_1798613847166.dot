@@ -1,0 +1,16 @@
+digraph NeuroFlow {
+  graph [rankdir=LR, bgcolor="#F8FAFC", pad=0.35, nodesep=0.32, ranksep=0.7, labelloc=t, labeljust=l, fontname="Arial", fontsize=15, fontcolor="#18344F",
+         label="NeuroFlow   /   simple_parallel     4/4 nodes     207 ms     max active 2\l# start order     +ms from first start     arrows show dependencies\l"];
+  node [shape=box, style="rounded,filled", margin="0.20,0.14", penwidth=1.4, fontname="Arial", fontsize=12, fontcolor="#142C45"];
+  edge [color="#64748B", penwidth=1.3, arrowsize=0.75];
+
+  "A" [label="#1   A\nmatrix_multiply\n+0 ms   |   took 102 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "B" [label="#2   B\nrelu\n+105 ms   |   took 54 ms", color="#0B887B", fillcolor="#D9F5EF"];
+  "C" [label="#3   C\nrelu\n+105 ms   |   took 54 ms", color="#0B887B", fillcolor="#D9F5EF"];
+  "D" [label="#4   D\nadd\n+160 ms   |   took 30 ms", color="#B47817", fillcolor="#FFF0CC"];
+
+  "A" -> "B";
+  "A" -> "C";
+  "B" -> "D";
+  "C" -> "D";
+}

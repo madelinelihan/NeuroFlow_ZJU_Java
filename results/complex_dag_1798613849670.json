@@ -1,0 +1,209 @@
+{
+  "graph_id": "complex_dag",
+  "total_time_ms": 276,
+  "execution_order": [
+    {
+      "node_id": "A",
+      "start_time_ms": 1798613849332,
+      "end_time_ms": 1798613849417,
+      "duration_ms": 85,
+      "output_size": 65536
+    },
+    {
+      "node_id": "B",
+      "start_time_ms": 1798613849421,
+      "end_time_ms": 1798613849472,
+      "duration_ms": 51,
+      "output_size": 65536
+    },
+    {
+      "node_id": "C",
+      "start_time_ms": 1798613849421,
+      "end_time_ms": 1798613849462,
+      "duration_ms": 41,
+      "output_size": 65536
+    },
+    {
+      "node_id": "D",
+      "start_time_ms": 1798613849422,
+      "end_time_ms": 1798613849473,
+      "duration_ms": 51,
+      "output_size": 65536
+    },
+    {
+      "node_id": "E",
+      "start_time_ms": 1798613849473,
+      "end_time_ms": 1798613849526,
+      "duration_ms": 53,
+      "output_size": 65536
+    },
+    {
+      "node_id": "F",
+      "start_time_ms": 1798613849473,
+      "end_time_ms": 1798613849524,
+      "duration_ms": 51,
+      "output_size": 65536
+    },
+    {
+      "node_id": "G",
+      "start_time_ms": 1798613849527,
+      "end_time_ms": 1798613849592,
+      "duration_ms": 65,
+      "output_size": 65536
+    }
+  ],
+  "performance_metrics": {
+    "peak_memory_mb": 3,
+    "output_bytes": 3670016,
+    "peak_live_bytes": 2097152,
+    "max_concurrency": 3,
+    "avg_thread_utilization": "36.03%",
+    "parallelism_curve": [
+      {
+        "timestamp_ms": 0,
+        "active_threads": 0,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 10,
+        "active_threads": 0,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 21,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 30,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 40,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 51,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 60,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 70,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 80,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 90,
+        "active_threads": 1,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 101,
+        "active_threads": 0,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 111,
+        "active_threads": 3,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 120,
+        "active_threads": 3,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 130,
+        "active_threads": 3,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 140,
+        "active_threads": 3,
+        "finished_nodes": 1
+      },
+      {
+        "timestamp_ms": 150,
+        "active_threads": 2,
+        "finished_nodes": 2
+      },
+      {
+        "timestamp_ms": 161,
+        "active_threads": 2,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 170,
+        "active_threads": 2,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 180,
+        "active_threads": 2,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 191,
+        "active_threads": 2,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 200,
+        "active_threads": 2,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 210,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 221,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 230,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 241,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 250,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 261,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 270,
+        "active_threads": 1,
+        "finished_nodes": 6
+      },
+      {
+        "timestamp_ms": 274,
+        "active_threads": 0,
+        "finished_nodes": 7
+      }
+    ]
+  }
+}

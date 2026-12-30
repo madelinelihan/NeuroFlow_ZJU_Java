@@ -1,0 +1,57 @@
+digraph NeuroFlow {
+  graph [rankdir=LR, bgcolor="#F8FAFC", pad=0.35, nodesep=0.32, ranksep=0.7, labelloc=t, labeljust=l, fontname="Arial", fontsize=15, fontcolor="#18344F",
+         label="NeuroFlow   /   memory_pressure     25/25 nodes     189 ms     max active 4\l# start order     +ms from first start     arrows show dependencies\l"];
+  node [shape=box, style="rounded,filled", margin="0.20,0.14", penwidth=1.4, fontname="Arial", fontsize=12, fontcolor="#142C45"];
+  edge [color="#64748B", penwidth=1.3, arrowsize=0.75];
+
+  "P1" [label="#2   P1\nadd\n+0 ms   |   took 43 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P2" [label="#1   P2\nadd\n+0 ms   |   took 43 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P3" [label="#3   P3\nadd\n+0 ms   |   took 43 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P4" [label="#4   P4\nadd\n+0 ms   |   took 43 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P5" [label="#9   P5\nadd\n+61 ms   |   took 38 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P6" [label="#10   P6\nadd\n+61 ms   |   took 38 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P7" [label="#11   P7\nadd\n+61 ms   |   took 38 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P8" [label="#12   P8\nadd\n+61 ms   |   took 38 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P9" [label="#17   P9\nadd\n+115 ms   |   took 31 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P10" [label="#18   P10\nadd\n+115 ms   |   took 31 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P11" [label="#20   P11\nadd\n+115 ms   |   took 31 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "P12" [label="#19   P12\nadd\n+115 ms   |   took 31 ms", color="#B47817", fillcolor="#FFF0CC"];
+  "C1" [label="#8   C1\nmatrix_multiply\n+46 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C2" [label="#5   C2\nmatrix_multiply\n+46 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C3" [label="#7   C3\nmatrix_multiply\n+46 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C4" [label="#6   C4\nmatrix_multiply\n+46 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C5" [label="#13   C5\nmatrix_multiply\n+99 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C6" [label="#14   C6\nmatrix_multiply\n+100 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C7" [label="#16   C7\nmatrix_multiply\n+100 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C8" [label="#15   C8\nmatrix_multiply\n+100 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C9" [label="#21   C9\nmatrix_multiply\n+146 ms   |   took 15 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C10" [label="#24   C10\nmatrix_multiply\n+146 ms   |   took 16 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C11" [label="#23   C11\nmatrix_multiply\n+146 ms   |   took 16 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "C12" [label="#22   C12\nmatrix_multiply\n+146 ms   |   took 16 ms", color="#3474B8", fillcolor="#E0EFFF"];
+  "Z" [label="#25   Z\nadd\n+163 ms   |   took 6 ms", color="#B47817", fillcolor="#FFF0CC"];
+
+  "P1" -> "C1";
+  "P2" -> "C2";
+  "P3" -> "C3";
+  "P4" -> "C4";
+  "P5" -> "C5";
+  "P6" -> "C6";
+  "P7" -> "C7";
+  "P8" -> "C8";
+  "P9" -> "C9";
+  "P10" -> "C10";
+  "P11" -> "C11";
+  "P12" -> "C12";
+  "C1" -> "Z";
+  "C2" -> "Z";
+  "C3" -> "Z";
+  "C4" -> "Z";
+  "C5" -> "Z";
+  "C6" -> "Z";
+  "C7" -> "Z";
+  "C8" -> "Z";
+  "C9" -> "Z";
+  "C10" -> "Z";
+  "C11" -> "Z";
+  "C12" -> "Z";
+}

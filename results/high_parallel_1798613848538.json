@@ -1,0 +1,150 @@
+{
+  "graph_id": "high_parallel",
+  "total_time_ms": 191,
+  "execution_order": [
+    {
+      "node_id": "A",
+      "start_time_ms": 1798613848277,
+      "end_time_ms": 1798613848403,
+      "duration_ms": 126,
+      "output_size": 65536
+    },
+    {
+      "node_id": "D",
+      "start_time_ms": 1798613848277,
+      "end_time_ms": 1798613848403,
+      "duration_ms": 126,
+      "output_size": 65536
+    },
+    {
+      "node_id": "B",
+      "start_time_ms": 1798613848277,
+      "end_time_ms": 1798613848403,
+      "duration_ms": 126,
+      "output_size": 65536
+    },
+    {
+      "node_id": "C",
+      "start_time_ms": 1798613848278,
+      "end_time_ms": 1798613848401,
+      "duration_ms": 123,
+      "output_size": 65536
+    },
+    {
+      "node_id": "E",
+      "start_time_ms": 1798613848404,
+      "end_time_ms": 1798613848455,
+      "duration_ms": 51,
+      "output_size": 65536
+    }
+  ],
+  "performance_metrics": {
+    "peak_memory_mb": 2,
+    "output_bytes": 2621440,
+    "peak_live_bytes": 2621440,
+    "max_concurrency": 4,
+    "avg_thread_utilization": "71.83%",
+    "parallelism_curve": [
+      {
+        "timestamp_ms": 0,
+        "active_threads": 0,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 10,
+        "active_threads": 0,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 20,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 31,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 40,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 51,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 61,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 70,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 81,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 91,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 101,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 110,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 120,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 130,
+        "active_threads": 4,
+        "finished_nodes": 0
+      },
+      {
+        "timestamp_ms": 141,
+        "active_threads": 1,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 150,
+        "active_threads": 1,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 161,
+        "active_threads": 1,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 170,
+        "active_threads": 1,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 180,
+        "active_threads": 1,
+        "finished_nodes": 4
+      },
+      {
+        "timestamp_ms": 190,
+        "active_threads": 0,
+        "finished_nodes": 5
+      }
+    ]
+  }
+}

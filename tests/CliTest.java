@@ -24,12 +24,21 @@ public final class CliTest {
             String log = run(dir, Input.OPEN, true, "--graph", graph.toString(), "--reportDir", "test results");
             JsonObject input = read(graph);
             String id = input.get("graph_id").getAsString();
-            JsonObject report = read(singleReport(reports, id));
+            Path archive = singleReport(reports, id);
+            check(Files.mismatch(archive, dir.resolve("report.json")) == -1, "Latest report differs");
+            JsonObject report = read(archive);
             check(report.keySet().equals(read(Path.of("results/sample_report.json")).keySet()), "Report fields");
             check(report.get("graph_id").getAsString().equals(id), "Graph id");
             check(report.get("total_time_ms").getAsLong() > 0, "Total time");
             int count = input.getAsJsonArray("nodes").size();
             checkFinished(report, count);
+            checkDot(archive, input, report);
+            JsonObject metrics = report.getAsJsonObject("performance_metrics");
+            if (name.equals("simple")) {
+                check(metrics.get("output_bytes").getAsLong() == 524288
+                        && metrics.get("peak_live_bytes").getAsLong() == 393216
+                        && metrics.get("peak_memory_mb").getAsInt() == 0, "Sub-MiB metrics");
+            }
             if (name.equals("high_parallel")) {
                 check(log.contains(" active=4 "), "No active=4 sample");
                 check(report.getAsJsonObject("performance_metrics").get("max_concurrency").getAsInt() == 4,
@@ -40,15 +49,18 @@ public final class CliTest {
 
         Path first = singleReport(reports, "simple_parallel");
         String original = Files.readString(first);
+        String originalDot = Files.readString(dotPath(first));
         run(dir, Input.EOF, true, "--reportDir", "test results", "--graph",
                 Path.of("graph_simple.json").toAbsolutePath().toString());
         check(Files.readString(first).equals(original), "Existing report changed");
+        check(Files.readString(dotPath(first)).equals(originalDot), "Existing DOT changed");
         try (var files = Files.list(reports)) {
             check(files.filter(file -> file.getFileName().toString().matches("simple_parallel_\\d+\\.json"))
                     .count() == 2, "Missing second report");
         }
         System.out.println("PASS EOF, reversed argument order and repeated graph");
         checkCommands(dir);
+        checkSpecialGraphs(dir);
         checkErrors(dir);
         System.out.println("PASS CLI. Reports: " + reports);
     }
@@ -66,15 +78,75 @@ public final class CliTest {
                 "--reportDir", "partial");
         check(log.lines().anyMatch(s -> s.startsWith("STATUS [time=") && s.contains(" active=4 ")), log);
         check(log.contains("Stopped high_parallel finished=4/6"), log);
-        JsonObject report = read(singleReport(dir.resolve("partial"), "high_parallel"));
+        Path archive = singleReport(dir.resolve("partial"), "high_parallel");
+        check(Files.mismatch(archive, dir.resolve("report.json")) == -1, "Latest partial report differs");
+        JsonObject report = read(archive);
         checkFinished(report, 4);
+        checkDot(archive, graph, report);
+        String dot = Files.readString(dotPath(archive));
+        check(dot.contains("\"E\" [label=\"E\\nadd\\nNot run\"")
+                && dot.contains("\"F\" [label=\"F\\nmatrix_multiply\\nNot run\"")
+                && dot.contains("\"A\" -> \"E\" [style=dashed"), "Unfinished nodes and edges");
+        JsonObject metrics = report.getAsJsonObject("performance_metrics");
+        check(metrics.get("output_bytes").getAsLong() == 2097152
+                && metrics.get("peak_live_bytes").getAsLong() == 2097152, "Partial output bytes");
         JsonObject exit = report.getAsJsonObject("early_exit");
         check(exit.get("finished_nodes").getAsInt() == 4 && exit.get("total_nodes").getAsInt() == 6,
                 "Incorrect early_exit");
         System.out.println("PASS status and exit (4/6 finished)");
     }
 
+    private static Path dotPath(Path report) {
+        return report.resolveSibling(report.getFileName().toString().replaceFirst("\\.json$", ".dot"));
+    }
+
+    private static void checkDot(Path archive, JsonObject graph, JsonObject report) throws Exception {
+        String dot = Files.readString(dotPath(archive));
+        check(dot.startsWith("digraph NeuroFlow {") && dot.stripTrailing().endsWith("}"), "DOT structure");
+        JsonArray order = report.getAsJsonArray("execution_order");
+        long start = order.isEmpty() ? 0 : order.get(0).getAsJsonObject().get("start_time_ms").getAsLong();
+        for (int i = 0; i < order.size(); i++) {
+            JsonObject event = order.get(i).getAsJsonObject();
+            String id = event.get("node_id").getAsString();
+            long offset = event.get("start_time_ms").getAsLong() - start;
+            String time = "+" + offset + " ms   |   took " + event.get("duration_ms").getAsLong() + " ms";
+            String label = "\"" + id + "\" [label=\"#" + (i + 1) + "   " + id + "\\n";
+            check(dot.lines().anyMatch(s -> s.contains(label) && s.contains(time)), "DOT order/time for " + id);
+        }
+        JsonArray edges = graph.getAsJsonArray("edges");
+        check(dot.lines().filter(line -> line.contains(" -> ")).count() == edges.size(), "Extra DOT edges");
+        edges.forEach(value -> {
+            JsonObject edge = value.getAsJsonObject();
+            check(dot.contains(edge.get("from") + " -> " + edge.get("to")), "Missing edge " + edge);
+        });
+    }
+
+    private static void checkSpecialGraphs(Path dir) throws Exception {
+        JsonObject graph = read(Path.of("graph_simple.json"));
+        graph.addProperty("graph_id", "quoted");
+        String id = "输入\"x\\y\nz";
+        graph.getAsJsonArray("nodes").get(0).getAsJsonObject().addProperty("id", id);
+        graph.getAsJsonArray("edges").forEach(edge -> {
+            if (edge.getAsJsonObject().get("from").getAsString().equals("A")) {
+                edge.getAsJsonObject().addProperty("from", id);
+            }
+        });
+        Files.writeString(dir.resolve("quoted.json"), graph.toString());
+        run(dir, Input.EOF, true, "--graph", "quoted.json", "--reportDir", "special");
+        Path special = dir.resolve("special");
+        String dot = Files.readString(dotPath(singleReport(special, "quoted")));
+        check(dot.contains("\"输入\\\"x\\\\y\\nz\" -> \"B\";"), "Escaped UTF-8 DOT identifier");
+
+        Files.writeString(dir.resolve("empty.json"), "{\"graph_id\":\"empty\",\"nodes\":[],\"edges\":[]}");
+        run(dir, Input.EOF, true, "--graph", "empty.json", "--reportDir", "special");
+        Path empty = singleReport(special, "empty");
+        checkFinished(read(empty), 0);
+        checkDot(empty, read(dir.resolve("empty.json")), read(empty));
+        System.out.println("PASS DOT order, timings, dependencies, special identifiers and empty graph");
+    }
+
     private static void checkErrors(Path dir) throws Exception {
+        String latest = Files.readString(dir.resolve("report.json"));
         run(dir, Input.EOF, false, "--graph", "missing.json");
         run(dir, Input.EOF, false, "--graph", "missing.json", "--reportDir", "errors");
         run(dir, Input.EOF, false, "--graph", "a", "--graph", "b", "--reportDir", "errors");
@@ -94,6 +166,19 @@ public final class CliTest {
         check(!Files.exists(dir.resolve("errors")), "Failed runs should not generate reports");
         run(dir, Input.EOF, false, "--graph", Path.of("graph_simple.json").toAbsolutePath().toString(),
                 "--reportDir", "bad.json");
+        check(Files.readString(dir.resolve("report.json")).equals(latest), "Error replaced last good report");
+        Path conflict = Files.createDirectory(dir.resolve("conflict"));
+        Files.copy(dir.resolve("NeuroFlow.jar"), conflict.resolve("NeuroFlow.jar"));
+        Path input = conflict.resolve("report.json");
+        Files.copy(dir.resolve("empty.json"), input);
+        run(conflict, Input.EOF, false, "--graph", "report.json", "--reportDir", "reports");
+        check(Files.mismatch(input, dir.resolve("empty.json")) == -1, "Overwrote input graph");
+        Files.delete(input);
+        Files.createDirectory(input);
+        run(conflict, Input.EOF, false, "--graph", "../empty.json", "--reportDir", "reports");
+        try (var files = Files.list(conflict.resolve("reports"))) {
+            check(files.findAny().isEmpty(), "Half-published files after failed snapshot");
+        }
         System.out.println("PASS invalid arguments, input, cycle, task, filename and output path");
     }
 

@@ -113,6 +113,9 @@ public final class OptimizationEngineTest {
                     check(seen.size() == graph.getNodes().size(), "Missing nodes");
                     check(bytes == monitor.getPeakMemoryBytes(), "Allocated bytes");
                     long peak = TensorLiveness.peakBytes(graph, order);
+                    var metrics = monitor.report().performanceMetrics();
+                    check(metrics.outputBytes() == bytes && metrics.peakLiveBytes() == peak,
+                            "Report must use actual completion order");
                     check(peak > 0 && peak <= bytes, "Invalid live bytes");
                     if (file.equals("graph_linear.json")) {
                         check(peak == 4L * 1024 * 1024, "Two live arrays in a chain");

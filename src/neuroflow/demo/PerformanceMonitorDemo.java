@@ -42,9 +42,9 @@ public final class PerformanceMonitorDemo {
         report.writeTo(Path.of("report.json"));
         PerformanceReport.Metrics metrics = report.performanceMetrics();
         System.out.printf("Graph=%s total=%dms maxConcurrency=%d utilization=%s "
-                        + "peakMem=%dMB (%d bytes)%n",
+                        + "peakMem=%dMB outputBytes=%d simulatedPeakLiveBytes=%d%n",
                 report.graphId(), report.totalTimeMs(), metrics.maxConcurrency(),
-                metrics.avgThreadUtilization(), metrics.peakMemoryMb(), monitor.getPeakMemoryBytes());
+                metrics.avgThreadUtilization(), metrics.peakMemoryMb(), metrics.outputBytes(), metrics.peakLiveBytes());
         System.out.println("Report: report.json");
     }
 }

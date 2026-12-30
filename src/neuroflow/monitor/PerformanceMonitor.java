@@ -1,6 +1,7 @@
 package neuroflow.monitor;
 
 import neuroflow.model.ComputationalGraph;
+import neuroflow.optimization.TensorLiveness;
 import neuroflow.report.PerformanceReport;
 import neuroflow.report.PerformanceReport.EarlyExit;
 import neuroflow.report.PerformanceReport.Metrics;
@@ -40,13 +41,17 @@ public final class PerformanceMonitor {
     private final AtomicInteger maxConcurrency = new AtomicInteger();
     private final AtomicLong busyNanos = new AtomicLong();
     private final AtomicLong outputBytes = new AtomicLong();
-    private final ConcurrentLinkedQueue<NodeExecution> executions = new ConcurrentLinkedQueue<>();
+    // 并行任务可能在同一毫秒启动。保留纳秒时间排序，最终报告沿用课程的毫秒单位。
+    private record TimedExecution(long startNanos, NodeExecution event) {}
+    private final ConcurrentLinkedQueue<TimedExecution> executions = new ConcurrentLinkedQueue<>();
     private final List<Sample> curve = new ArrayList<>(); // 只有采样线程写入，主线程 join 后读取
     private final StringBuilder line = new StringBuilder(64);
     private final Thread sampler = new Thread(this::sampleLoop, "neuroflow-monitor");
     private final PrintStream log;
 
+    private ComputationalGraph graph;
     private String graphId;
+    private long peakLiveBytes;
     private int totalNodes;
     private int poolSize;
     private long startTimeMs;
@@ -69,6 +74,7 @@ public final class PerformanceMonitor {
         if (poolSize <= 0) {
             throw new IllegalArgumentException("Invalid pool size");
         }
+        this.graph = graph;
         this.graphId = graph.getGraphId();
         this.totalNodes = graph.getNodes().size();
         this.poolSize = poolSize;
@@ -97,7 +103,8 @@ public final class PerformanceMonitor {
         busyNanos.addAndGet(end - begin);
         long startMs = startTimeMs + millis(begin - startNanos);
         long endMs = startTimeMs + millis(end - startNanos);
-        executions.add(new NodeExecution(nodeId, startMs, endMs, endMs - startMs, output.length));
+        NodeExecution event = new NodeExecution(nodeId, startMs, endMs, endMs - startMs, output.length);
+        executions.add(new TimedExecution(begin, event));
         if (FINISHED.incrementAndGet(this) == totalNodes) {
             LockSupport.unpark(sampler); // 不必再多等一个采样周期
         }
@@ -150,7 +157,17 @@ public final class PerformanceMonitor {
         elapsedNanos = System.nanoTime() - startNanos;
         stopped = true;
         LockSupport.unpark(sampler);
-        sampler.join();
+        try {
+            sampler.join();
+            if (graph != null && activeThreads == 0) {
+                // 在计时结束后按完成顺序回放一次。开始顺序无法反映共享输入何时被用完。
+                Iterable<NodeExecution> events = () -> executions.stream().map(TimedExecution::event).iterator();
+                peakLiveBytes = TensorLiveness.peakBytes(graph, events);
+            }
+        } finally {
+            // 报告只需数值，避免监控器继续通过图持有所有 Future 和输出数组。
+            graph = null;
+        }
     }
 
     public long getPeakMemoryBytes() {
@@ -166,7 +183,7 @@ public final class PerformanceMonitor {
     /** 保留工作线程登记输出的先后次序，同一毫秒内完成的节点也有确定的顺序。 */
     public List<NodeExecution> completionOrder() {
         requireComplete();
-        return List.copyOf(executions);
+        return executions.stream().map(TimedExecution::event).toList();
     }
 
     public PerformanceReport report() {
@@ -184,11 +201,11 @@ public final class PerformanceMonitor {
 
     private PerformanceReport buildReport(EarlyExit earlyExit) {
         double utilization = elapsedNanos == 0 ? 0 : 100.0 * busyNanos.get() / elapsedNanos / poolSize;
-        Metrics metrics = new Metrics(peakMemoryMB, maxConcurrency.get(),
+        Metrics metrics = new Metrics(peakMemoryMB, outputBytes.get(), peakLiveBytes, maxConcurrency.get(),
                 String.format(Locale.ROOT, "%.2f%%", utilization), List.copyOf(curve));
-        List<NodeExecution> order = new ArrayList<>(executions);
-        order.sort(Comparator.comparingLong(NodeExecution::startTimeMs));
-        return new PerformanceReport(graphId, millis(elapsedNanos), List.copyOf(order), metrics, earlyExit);
+        List<NodeExecution> order = executions.stream().sorted(Comparator.comparingLong(TimedExecution::startNanos))
+                .map(TimedExecution::event).toList();
+        return new PerformanceReport(graphId, millis(elapsedNanos), order, metrics, earlyExit);
     }
 
     private static long millis(long nanos) {

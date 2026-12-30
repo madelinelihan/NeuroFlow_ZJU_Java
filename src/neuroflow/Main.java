@@ -11,6 +11,7 @@ import neuroflow.report.ResultWriter;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
@@ -25,6 +26,7 @@ public final class Main {
     public static void main(String[] args) {
         if (args.length == 1 && args[0].equals("--help")) {
             System.out.println(USAGE);
+            System.out.println("Writes report.json and matching .json / .dot files in --reportDir");
             System.out.println("status  Print a live snapshot");
             System.out.println("exit    Finish running nodes and save the report");
             return;
@@ -67,6 +69,9 @@ public final class Main {
     }
 
     private static void run(Options options) throws Exception {
+        if (Files.exists(ResultWriter.LATEST) && Files.isSameFile(options.graph(), ResultWriter.LATEST)) {
+            throw new IllegalArgumentException("Input graph conflicts with the output report.json");
+        }
         ComputationalGraph graph = GraphLoader.load(options.graph());
         PerformanceMonitor monitor = new PerformanceMonitor();
         Commands commands = new Commands(monitor);
@@ -89,12 +94,16 @@ public final class Main {
         if (commands.failure != null) {
             throw commands.failure;
         }
-        Path file = ResultWriter.write(options.reportDir(), report);
+        Path file = ResultWriter.write(options.reportDir(), report, graph);
         PerformanceReport.Metrics metrics = report.performanceMetrics();
         System.out.printf("%s %s finished=%d/%d time=%dms maxConcurrency=%d utilization=%s peakMem=%dMB%n",
                 report.earlyExit() == null ? "Completed" : "Stopped", graph.getGraphId(),
                 report.executionOrder().size(), graph.getNodes().size(), report.totalTimeMs(),
                 metrics.maxConcurrency(), metrics.avgThreadUtilization(), metrics.peakMemoryMb());
+        System.out.printf("Output arrays: %d bytes, simulated live peak: %d bytes%n",
+                metrics.outputBytes(), metrics.peakLiveBytes());
+        System.out.println("Latest: " + ResultWriter.LATEST);
+        System.out.println("DOT: " + ResultWriter.dotPath(file));
         System.out.println("Report: " + file);
     }
 

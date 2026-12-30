@@ -7,7 +7,6 @@ import neuroflow.loader.GraphLoader;
 import neuroflow.model.ComputationalGraph;
 import neuroflow.monitor.PerformanceMonitor;
 import neuroflow.optimization.OptimizationEngine.Strategy;
-import neuroflow.optimization.TensorLiveness;
 import neuroflow.report.PerformanceReport;
 import neuroflow.report.PerformanceReport.NodeExecution;
 
@@ -103,7 +102,7 @@ public final class OptimizationDemo {
         PerformanceReport.Metrics metrics = report.performanceMetrics();
         List<NodeExecution> order = monitor.completionOrder();
         return new Run(report.totalTimeMs(), metrics.maxConcurrency(), metrics.avgThreadUtilization(),
-                monitor.getPeakMemoryBytes(), TensorLiveness.peakBytes(graph, order),
+                metrics.outputBytes(), metrics.peakLiveBytes(),
                 order.stream().map(NodeExecution::nodeId).toList());
     }
 

@@ -2,6 +2,7 @@ package neuroflow.monitor;
 
 import neuroflow.model.ComputationalGraph;
 import neuroflow.report.PerformanceReport;
+import neuroflow.report.PerformanceReport.EarlyExit;
 import neuroflow.report.PerformanceReport.Metrics;
 import neuroflow.report.PerformanceReport.NodeExecution;
 import neuroflow.report.PerformanceReport.Sample;
@@ -49,7 +50,7 @@ public final class PerformanceMonitor {
     private int totalNodes;
     private int poolSize;
     private long startTimeMs;
-    private long startNanos;
+    private volatile long startNanos;
     private long elapsedNanos;
     private volatile boolean stopped;
 
@@ -103,6 +104,22 @@ public final class PerformanceMonitor {
         return output;
     }
 
+    /** status 可在主线程刚启动时到达。它只读计数，不向 10 ms 采样曲线追加数据。 */
+    public String snapshot() {
+        long start = startNanos;
+        long time = start == 0 ? 0 : millis(stopped ? elapsedNanos : System.nanoTime() - start);
+        return formatLine(new StringBuilder(64), time, activeThreads, finishedNodes).toString();
+    }
+
+    private StringBuilder formatLine(StringBuilder buffer, long time, int active, int finished) {
+        String stamp = Long.toString(time);
+        buffer.setLength(0);
+        return buffer.append("[time=").append("0000", 0, Math.max(0, 4 - stamp.length()))
+                .append(stamp).append("ms] active=").append(active)
+                .append(" finished=").append(finished).append(" peakMem=").append(peakMemoryMB)
+                .append("MB");
+    }
+
     private void sampleLoop() {
         long next = startNanos;
         while (true) {
@@ -118,13 +135,7 @@ public final class PerformanceMonitor {
             int active = activeThreads;
             curve.add(new Sample(time, active, finished));
             // 复用采样线程独占的缓冲区，避免首次 printf 初始化占用采样周期。
-            String stamp = Long.toString(time);
-            line.setLength(0);
-            line.append("[time=").append("0000", 0, Math.max(0, 4 - stamp.length()))
-                    .append(stamp).append("ms] active=").append(active)
-                    .append(" finished=").append(finished).append(" peakMem=").append(peakMemoryMB)
-                    .append("MB");
-            log.println(line);
+            log.println(formatLine(line, time, active, finished));
             if (stop || finished == totalNodes) {
                 return;
             }
@@ -160,12 +171,24 @@ public final class PerformanceMonitor {
 
     public PerformanceReport report() {
         requireComplete();
+        return buildReport(null);
+    }
+
+    /** 仅在用户请求 exit 且所有工作线程已收尾后，允许导出部分结果。 */
+    public PerformanceReport reportOnExit() {
+        if (!stopped || sampler.isAlive() || activeThreads != 0) {
+            throw new IllegalStateException("Graph execution has not stopped");
+        }
+        return buildReport(finishedNodes == totalNodes ? null : new EarlyExit(finishedNodes, totalNodes));
+    }
+
+    private PerformanceReport buildReport(EarlyExit earlyExit) {
         double utilization = elapsedNanos == 0 ? 0 : 100.0 * busyNanos.get() / elapsedNanos / poolSize;
         Metrics metrics = new Metrics(peakMemoryMB, maxConcurrency.get(),
                 String.format(Locale.ROOT, "%.2f%%", utilization), List.copyOf(curve));
         List<NodeExecution> order = new ArrayList<>(executions);
         order.sort(Comparator.comparingLong(NodeExecution::startTimeMs));
-        return new PerformanceReport(graphId, millis(elapsedNanos), List.copyOf(order), metrics);
+        return new PerformanceReport(graphId, millis(elapsedNanos), List.copyOf(order), metrics, earlyExit);
     }
 
     private static long millis(long nanos) {

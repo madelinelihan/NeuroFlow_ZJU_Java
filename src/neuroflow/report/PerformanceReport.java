@@ -11,8 +11,16 @@ import java.nio.file.Path;
 import java.util.List;
 
 /** 对应 results/sample_report.json。节点时间为毫秒时间戳，采样时间相对本轮起点。 */
-public record PerformanceReport(String graphId, long totalTimeMs,
-                                List<NodeExecution> executionOrder, Metrics performanceMetrics) {
+public record PerformanceReport(String graphId, long totalTimeMs, List<NodeExecution> executionOrder,
+                                Metrics performanceMetrics, EarlyExit earlyExit) {
+    // 正常结束时 Gson 省略 null 字段，保持与课程样例完全相同的结构。
+    public PerformanceReport(String graphId, long totalTimeMs,
+                             List<NodeExecution> executionOrder, Metrics performanceMetrics) {
+        this(graphId, totalTimeMs, executionOrder, performanceMetrics, null);
+    }
+
+    public record EarlyExit(int finishedNodes, int totalNodes) {}
+
     public record NodeExecution(String nodeId, long startTimeMs, long endTimeMs,
                                 long durationMs, int outputSize) {}
 

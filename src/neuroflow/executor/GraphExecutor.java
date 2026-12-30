@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** 动态拓扑调度。线程池由调用方提供并关闭，执行期间图结构保持不变。 */
@@ -50,15 +52,22 @@ public final class GraphExecutor {
     /** 每次执行都重新建立入度和输出，前一次返回的 Future 不会被复用。 */
     public Map<String, Future<double[]>> execute(ComputationalGraph graph)
             throws InterruptedException, ExecutionException {
-        return new Execution(graph, null).run();
+        return new Execution(graph, null, () -> false).run();
     }
 
     /** 带监控执行。无论正常结束、任务失败还是调用方中断，都回收本轮采样线程。 */
     public Map<String, Future<double[]>> execute(ComputationalGraph graph, PerformanceMonitor monitor)
             throws InterruptedException, ExecutionException {
+        return execute(graph, monitor, () -> false);
+    }
+
+    /** exit 只阻止新计算。运行中的节点完成后，未完成的图以 CancellationException 结束。 */
+    public Map<String, Future<double[]>> execute(ComputationalGraph graph, PerformanceMonitor monitor,
+                                                 BooleanSupplier exitRequested)
+            throws InterruptedException, ExecutionException {
         monitor.start(graph, THREAD_COUNT);
         try {
-            return new Execution(graph, monitor).run();
+            return new Execution(graph, monitor, exitRequested).run();
         } finally {
             monitor.stop();
         }
@@ -67,6 +76,7 @@ public final class GraphExecutor {
     private final class Execution {
         private final ComputationalGraph graph;
         private final PerformanceMonitor monitor;
+        private final BooleanSupplier exitRequested;
         private final OptimizationEngine scheduler = new OptimizationEngine(pool, THREAD_COUNT, strategy);
         private final ConcurrentHashMap<String, Integer> inDegree = new ConcurrentHashMap<>();
         // 只在提交首个任务前写入映射。工作线程只读取映射，完成各自的 Future。
@@ -77,9 +87,10 @@ public final class GraphExecutor {
         // 尚未结束的提交和回调。初始的 1 代表主线程还在提交源节点。
         private final AtomicInteger pending = new AtomicInteger(1);
 
-        Execution(ComputationalGraph graph, PerformanceMonitor monitor) {
+        Execution(ComputationalGraph graph, PerformanceMonitor monitor, BooleanSupplier exitRequested) {
             this.graph = graph;
             this.monitor = monitor;
+            this.exitRequested = Objects.requireNonNull(exitRequested);
             for (Node node : graph.getNodes()) {
                 inDegree.put(node.getId(), node.getInitialInDegree());
                 CompletableFuture<double[]> output = new CompletableFuture<>();
@@ -91,6 +102,9 @@ public final class GraphExecutor {
         Map<String, Future<double[]>> run() throws InterruptedException, ExecutionException {
             // 1. 只看原始入度。扫描期间，工作线程可能已把下游的动态入度减到了 0。
             for (Node node : graph.getNodes()) {
+                if (exitRequested.getAsBoolean()) {
+                    break;
+                }
                 if (node.getInitialInDegree() == 0) {
                     submit(node);
                 }
@@ -103,12 +117,15 @@ public final class GraphExecutor {
                 if (error != null) {
                     throw error;
                 }
-                // 手工构建的图可能绕过了 GraphLoader。无任务可推进但还有未完成节点即有环。
-                if (outputs.values().stream().anyMatch(output -> !output.isDone())) {
+                if (outputs.values().stream().anyMatch(output -> !output.isDone() || output.isCancelled())) {
+                    if (exitRequested.getAsBoolean()) {
+                        throw new CancellationException("Execution stopped by exit");
+                    }
+                    // 手工构建的图可能绕过了 GraphLoader。
                     throw new CycleDetectedException(graph.getGraphId());
                 }
                 return Collections.unmodifiableMap(outputs);
-            } catch (InterruptedException | ExecutionException | CycleDetectedException e) {
+            } catch (InterruptedException | ExecutionException | CycleDetectedException | CancellationException e) {
                 // 让未运行的节点也进入终态，避免下游查询结果时一直等待。
                 outputs.values().forEach(output -> output.cancel(false));
                 throw e;
@@ -116,7 +133,7 @@ public final class GraphExecutor {
         }
 
         private void submit(Node node) {
-            if (failure.get() != null) {
+            if (failure.get() != null || exitRequested.getAsBoolean()) {
                 return;
             }
             pending.incrementAndGet();
@@ -141,7 +158,7 @@ public final class GraphExecutor {
 
         private void runTask(Node node, NodeTask task, CompletableFuture<double[]> output) {
             // 任务在队列中等待时，其他分支可能已经失败，或调用方已被中断。
-            if (failure.get() != null || output.isCancelled()) {
+            if (failure.get() != null || output.isCancelled() || exitRequested.getAsBoolean()) {
                 output.cancel(false);
                 return;
             }
@@ -157,10 +174,16 @@ public final class GraphExecutor {
         private void onComplete(Node node, Throwable error) {
             try {
                 if (error != null) {
-                    recordFailure(node, error);
+                    // exit 取消排队中的任务，真正的计算异常仍需上报。
+                    if (!(error instanceof CancellationException && exitRequested.getAsBoolean())) {
+                        recordFailure(node, error);
+                    }
                     return;
                 }
                 onNodeCompleted.accept(node);
+                if (exitRequested.getAsBoolean()) {
+                    return;
+                }
                 // 3. 每条边只减一次。只有把剩余入度从 1 减到 0 的线程能提交下游。
                 for (Node next : node.getSuccessors()) {
                     int left = inDegree.merge(next.getId(), -1, Integer::sum);

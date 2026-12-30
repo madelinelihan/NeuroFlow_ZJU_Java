@@ -3,6 +3,8 @@ package neuroflow.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.Future;
 
 /** 一个计算任务，以及它与其他任务之间的直接依赖关系。 */
 public final class Node {
@@ -13,6 +15,9 @@ public final class Node {
 
     private final List<Node> dependencies = new ArrayList<>(); // 我需要等谁
     private final List<Node> successors = new ArrayList<>();   // 谁需要等我
+
+    // 提交前为 null。volatile 保证其他线程能看到新引用，结果由 Future.get() 获取。
+    private volatile Future<double[]> output;
 
     public Node(String id, String taskType, int[] outputDims, int computeTimeMs) {
         if (id == null || id.isBlank()) {
@@ -67,6 +72,14 @@ public final class Node {
 
     public int getInitialInDegree() {
         return dependencies.size();
+    }
+
+    public Future<double[]> getOutput() {
+        return output;
+    }
+
+    public void setOutput(Future<double[]> output) {
+        this.output = Objects.requireNonNull(output, "Missing output future for " + id);
     }
 
     @Override

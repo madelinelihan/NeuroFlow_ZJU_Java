@@ -137,3 +137,22 @@ java -jar NeuroFlow.jar --graph <file> --reportDir <dir>
    | `NeuroFlow.jar` | 可执行 JAR 包 |
 
 ZIP 内可自由添加其他辅助文件，但必须包含上述内容。
+
+---
+
+## 本地运行与测试
+
+在项目根目录打开 PowerShell，使用 JDK 17 或更高版本。两个脚本都会先编译再运行，使用仓库内的 Gson 2.13.2。
+
+```powershell
+# 第一阶段：查看节点依赖与初始入度
+.\run-demo.bat graph_simple.json
+
+# 第二阶段：在线程池中执行 A、B/C、D，观察每个节点的输入和输出长度
+.\run-task-demo.bat
+
+# 先运行第二阶段脚本，再验证四张图的节点计算及异常处理
+java -cp "out;gson-2.13.2.jar" tests/NodeTaskTest.java
+```
+
+[第二阶段演示](src/neuroflow/demo/NodeTaskDemo.java) 手动安排提交顺序。B 和 C 共享 A 的 `Future`，D 通过两个 `Future` 取得 B 和 C 的结果。四个节点的输出都应为 `double[16384]`。第 4.3 节的动态调度由后续阶段实现。
